@@ -2,7 +2,7 @@
 
 **Real-time webcam object tracking, centroid velocity, and bounding-box approach estimation using YOLOv8n and OpenCV.**
 
-> **Status:** Early-stage prototype (`py_compile` verified passing; `input_layer/webcam.py` implements tracking; `perception/detection.py` is an empty placeholder; live YOLOv8n inference blocked in this environment).
+> **Status:** Early-stage prototype (`py_compile` and CPU YOLOv8n image inference verified passing; `input_layer/webcam.py` implements webcam & `--source` image/video tracking; `perception/detection.py` is an empty placeholder).
 
 ---
 
@@ -108,11 +108,22 @@ Height smoothing: $h_t = 0.7 h_t^{\text{raw}} + 0.3 h_{t-1}$; approach velocity:
 
 ## 13. Worked Examples & Measured Output
 
-Command `python main.py` checks `torch.cuda.is_available()` without crashing on CPU-only hosts. Live webcam inference could not be captured here because `torch`/`ultralytics` installation timed out and no webcam is attached.
+- `python main.py` checks `torch.cuda.is_available()` without crashing on CPU-only hosts (`CUDA available: False`, `Device: CPU`).
+- `python input_layer/webcam.py --source docs/screenshots/inference-input.jpg --output docs/screenshots/inference-output.png` runs `input_layer/yolov8n.pt` on CPU and outputs:
+  - `ID=1 class=bus conf=0.873 bbox=(22, 231, 805, 756)`
+  - `ID=2 class=person conf=0.866 bbox=(48, 398, 245, 902)`
+  - `ID=3 class=person conf=0.853 bbox=(669, 392, 809, 877)`
+  - `ID=4 class=person conf=0.825 bbox=(221, 405, 344, 857)`
 
 ## 14. User Guide & Screenshots
 
-**Screenshot capture pending:** Live YOLOv8n inference capture was blocked because `torch`/`ultralytics` wheel installation did not complete in the local environment and no webcam device is attached (`VideoCapture(0)`).
+### Sample Input (`ultralytics/assets/bus.jpg`)
+![Major-Project Sample Input](docs/screenshots/inference-input.jpg)
+*Bundled Ultralytics sample street scene (`docs/screenshots/inference-input.jpg`) used for reproducible CPU inference.*
+
+### Annotated YOLOv8n Output (`input_layer/yolov8n.pt` on CPU)
+![Major-Project Annotated Output](docs/screenshots/inference-output.png)
+*Output from `python input_layer/webcam.py --source docs/screenshots/inference-input.jpg --output docs/screenshots/inference-output.png` showing 4 tracked detections (`bus 0.87`, `person 0.87`, `person 0.85`, `person 0.83`) with bounding boxes and centroids (`V:0.0` on single-frame input).*
 
 ## 15. Network, Runtime & Offline Behavior
 
@@ -147,8 +158,8 @@ python input_layer/webcam.py
 ## 21. Testing & Measured Performance Results
 
 - `python -m py_compile main.py input_layer/webcam.py` — **Passed** (`0`).
-- Fixes applied: guarded `torch.cuda.get_device_name(0)` in `main.py`; resolved `yolov8n.pt` relative to `__file__`, added `cuda`/`cpu` auto-selection, and added `SystemExit(1)` when camera fails to open in `input_layer/webcam.py`.
-- Live YOLOv8n inference — **Blocked** (`torch`/`ultralytics` install timed out; no webcam attached).
+- CPU YOLOv8n inference (`python input_layer/webcam.py --source docs/screenshots/inference-input.jpg --output docs/screenshots/inference-output.png`) on Python `3.12.10` (`torch 2.15.0+cpu`, `ultralytics 8.4.228`, `opencv-python-headless 5.1.0.95`) — **Passed** (`4` detections saved to `docs/screenshots/inference-output.png`).
+- Fixes applied: guarded `torch.cuda.get_device_name(0)` in `main.py`; resolved `yolov8n.pt` relative to `__file__`, added `cuda`/`cpu` auto-selection, added `--source` / `--output` CLI options while preserving default webcam `0`, and added `SystemExit(1)` when camera fails to open in `input_layer/webcam.py`.
 
 ## 22. Baseline Comparison
 
@@ -158,7 +169,8 @@ Adds per-ID lateral speed and approach-rate overlays on top of raw YOLOv8n bound
 
 1. Activate `.venv` and install `requirements.txt`.
 2. Run `python main.py` to confirm CPU/CUDA device.
-3. Run `python input_layer/webcam.py` with a connected webcam and press `q` to quit.
+3. Run single-image CPU inference: `python input_layer/webcam.py --source docs/screenshots/inference-input.jpg --output docs/screenshots/inference-output.png` (see [Section 14](#14-user-guide--screenshots) for expected input/output).
+4. Or run live webcam tracking: `python input_layer/webcam.py` and press `q` to quit.
 
 ## 24. Evaluation Summary & Viva Notes
 
