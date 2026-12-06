@@ -1,11 +1,15 @@
+from pathlib import Path
 import cv2
+import torch
 from ultralytics import YOLO
 import time
 import math
 
-# Load YOLO model
-model = YOLO("yolov8n.pt")
-model.to("cuda")
+# Load YOLO model relative to this script and select available device
+MODEL_PATH = Path(__file__).resolve().parent / "yolov8n.pt"
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+model = YOLO(str(MODEL_PATH))
+model.to(DEVICE)
 
 # Open webcam
 cap = cv2.VideoCapture(0)
@@ -22,6 +26,8 @@ prev_time = 0
 
 if not cap.isOpened():
     print("Camera cannot be opened")
+    cap.release()
+    raise SystemExit(1)
 
 while True:
 
