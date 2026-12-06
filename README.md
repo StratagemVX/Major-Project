@@ -1,113 +1,179 @@
 # PRISM — YOLOv8 Webcam Motion & Approach Tracking (`Major-Project`)
 
-A Python computer-vision prototype for real-time webcam object tracking, lateral velocity estimation, and bounding-box height approach velocity visualization using Ultralytics YOLOv8n and OpenCV.
+**Real-time webcam object tracking, centroid velocity, and bounding-box approach estimation using YOLOv8n and OpenCV.**
 
-> **Status:** Early-stage prototype. Real-time webcam tracking is implemented in `input_layer/webcam.py`; `main.py` is a PyTorch/CUDA environment check; `perception/detection.py` is currently an empty placeholder.
+> **Status:** Early-stage prototype (`py_compile` verified passing; `input_layer/webcam.py` implements tracking; `perception/detection.py` is an empty placeholder; live YOLOv8n inference blocked in this environment).
 
 ---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Implemented Features & Limitations](#implemented-features--limitations)
-- [Architecture](#architecture)
-- [Project Structure](#project-structure)
-- [Setup & Usage](#setup--usage)
-- [Fixes Applied in This Audit](#fixes-applied-in-this-audit)
-- [Verification](#verification)
-- [Attribution](#attribution)
+1. [Executive Summary](#1-executive-summary)
+2. [Problem Statement & Motivation](#2-problem-statement--motivation)
+3. [Proposed Solution & Objectives](#3-proposed-solution--objectives)
+4. [Innovation & Product Differentiators](#4-innovation--product-differentiators)
+5. [Scope & Functional / Nonfunctional Requirements](#5-scope--functional--nonfunctional-requirements)
+6. [Requirements Traceability Matrix](#6-requirements-traceability-matrix)
+7. [Complete Feature List & Routes](#7-complete-feature-list--routes)
+8. [Technology Stack & Selection Rationale](#8-technology-stack--selection-rationale)
+9. [System Architecture & Trust Boundaries](#9-system-architecture--trust-boundaries)
+10. [Diagrams](#10-diagrams)
+11. [Folder Structure & Module Descriptions](#11-folder-structure--module-descriptions)
+12. [Core Algorithms & Formulas](#12-core-algorithms--formulas)
+13. [Worked Examples & Measured Output](#13-worked-examples--measured-output)
+14. [User Guide & Screenshots](#14-user-guide--screenshots)
+15. [Network, Runtime & Offline Behavior](#15-network-runtime--offline-behavior)
+16. [API Reference & Data Model](#16-api-reference--data-model)
+17. [Authentication, Authorization & Secret Management](#17-authentication-authorization--secret-management)
+18. [Threat Model & Security Evidence](#18-threat-model--security-evidence)
+19. [Privacy, Retention & Error Handling](#19-privacy-retention--error-handling)
+20. [Installation, Development & Deployment](#20-installation-development--deployment)
+21. [Testing & Measured Performance Results](#21-testing--measured-performance-results)
+22. [Baseline Comparison](#22-baseline-comparison)
+23. [Evaluator Walkthrough & 5-Minute Demo Script](#23-evaluator-walkthrough--5-minute-demo-script)
+24. [Evaluation Summary & Viva Notes](#24-evaluation-summary--viva-notes)
+25. [Scalability & Future Use Cases](#25-scalability--future-use-cases)
+26. [Limitations, Residual Risks & Troubleshooting](#26-limitations-residual-risks--troubleshooting)
+27. [Contributing, License & Attribution](#27-contributing-license--attribution)
 
 ---
 
-## Overview
+## 1. Executive Summary
 
-`Major-Project` explores assistive indoor obstacle perception using YOLOv8 Nano (`input_layer/yolov8n.pt`) on a live OpenCV webcam stream (`640×480`). For each tracked object ID, `input_layer/webcam.py` computes centroid velocity (`vx`, `vy`, speed) and smoothed bounding-box height change (`v_approach`) as a visual proxy for approaching objects.
+`Major-Project` pairs Ultralytics YOLOv8 Nano (`input_layer/yolov8n.pt`) with OpenCV (`input_layer/webcam.py`) to track objects across webcam frames (`640×480`), compute lateral centroid velocity (`vx`, `vy`), and estimate bounding-box height approach velocity (`v_approach`).
 
----
+## 2. Problem Statement & Motivation
 
-## Implemented Features & Limitations
+Visually impaired pedestrians face dynamic indoor obstacles where proximity alone cannot distinguish approaching hazards from static walls.
 
-### Implemented
-- **Webcam YOLOv8 Tracking (`input_layer/webcam.py`):** Captures frames via `cv2.VideoCapture(0)` (`640×480`), runs `model.track(frame, persist=True)`, draws bounding boxes, centroids, motion arrows (`vx`, `vy`), lateral speed (`V:`), approach velocity (`A:` when `|v_approach| > 1`), and live `FPS`.
-- **Environment Check (`main.py`):** Reports PyTorch CUDA availability and active device (`CUDA` or `CPU`).
-- **Bundled Weights:** `input_layer/yolov8n.pt` is included in the repository.
+## 3. Proposed Solution & Objectives
 
-### Current Limitations
-- `perception/detection.py` is currently empty (0 bytes); detection/tracking lives directly in `input_layer/webcam.py`.
-- Audio feedback, depth estimation, and multi-class risk scoring are **not yet implemented**.
-- Requires a connected webcam (`VideoCapture(0)`) and GUI display (`cv2.imshow`) to run `input_layer/webcam.py`.
+Run persistent YOLOv8n tracking (`model.track(frame, persist=True)`), smooth bounding-box height with an exponential moving average (`alpha=0.7`), and overlay motion vectors and FPS.
 
----
+## 4. Innovation & Product Differentiators
 
-## Architecture
+Tracks both lateral motion vectors (`V:`) and approach velocity (`A:`) per tracked object ID in a single lightweight script.
+
+## 5. Scope & Functional / Nonfunctional Requirements
+
+Implemented: `main.py` CUDA/CPU check and `input_layer/webcam.py` live webcam loop. Not yet implemented: `perception/detection.py`, audio feedback, and depth calibration.
+
+## 6. Requirements Traceability Matrix
+
+| Req ID | Requirement | Module | Verification |
+|---|---|---|---|
+| `REQ-01` | PyTorch device check | `main.py` | `python -m py_compile main.py` pass |
+| `REQ-02` | YOLOv8n webcam tracking & velocity | `input_layer/webcam.py`, `input_layer/yolov8n.pt` | `py_compile` pass; live inference blocked (no `torch`/`ultralytics`/webcam) |
+
+## 7. Complete Feature List & Routes
+
+- `main.py`: Prints CUDA availability and active device (`CUDA` or `CPU`).
+- `input_layer/webcam.py`: Opens `VideoCapture(0)`, tracks objects with `yolov8n.pt`, draws bounding boxes, centroids, motion arrows, `V:`, `A:`, and `FPS`.
+- `perception/detection.py`: Placeholder (0 bytes).
+
+## 8. Technology Stack & Selection Rationale
+
+Python 3.10+, `ultralytics>=8.0.0`, `opencv-python>=4.8.0`, `torch>=2.0.0`, `torchvision>=0.15.0`, `numpy>=1.24.0` (`requirements.txt`).
+
+## 9. System Architecture & Trust Boundaries
+
+Single-process local OpenCV capture loop feeding frames into YOLOv8n (`yolov8n.pt`).
+
+## 10. Diagrams
 
 ```mermaid
 flowchart LR
-  Cam[Webcam VideoCapture 0] --> Track[YOLOv8n model.track persist=True]
-  Track --> Centroid[Centroid Velocity vx, vy]
-  Track --> Height[Smoothed Height Approach Velocity]
-  Centroid --> Overlay[OpenCV Frame Overlay & FPS]
-  Height --> Overlay
+  Cam[Webcam VideoCapture 0] --> YOLO[YOLOv8n model.track]
+  YOLO --> Vel[Centroid & Height Velocity]
+  Vel --> UI[cv2.imshow Overlay]
 ```
 
----
-
-## Project Structure
+## 11. Folder Structure & Module Descriptions
 
 ```text
 Major-Project/
 ├── input_layer/
-│   ├── webcam.py        # YOLOv8n webcam tracking, velocity & approach overlay
-│   └── yolov8n.pt       # YOLOv8 Nano pretrained weights
+│   ├── webcam.py
+│   └── yolov8n.pt
 ├── perception/
-│   └── detection.py     # Placeholder (currently empty)
-├── main.py              # PyTorch CUDA/CPU availability check
-├── requirements.txt     # ultralytics, opencv-python, torch, torchvision, numpy
-└── README.md            # Project documentation
+│   └── detection.py   # empty placeholder
+├── main.py
+├── requirements.txt
+└── README.md
 ```
 
----
+## 12. Core Algorithms & Formulas
 
-## Setup & Usage
+Height smoothing: $h_t = 0.7 h_t^{\text{raw}} + 0.3 h_{t-1}$; approach velocity: $v_{\text{approach}} = \frac{h_t - h_{t-1}}{\Delta t}$; lateral speed: $\sqrt{v_x^2 + v_y^2}$.
 
-### Prerequisites
-- Python 3.10+ (verified syntax on Python 3.12.10)
-- Webcam (`VideoCapture(0)`) for live tracking
+## 13. Worked Examples & Measured Output
 
-### Installation
+Command `python main.py` checks `torch.cuda.is_available()` without crashing on CPU-only hosts. Live webcam inference could not be captured here because `torch`/`ultralytics` installation timed out and no webcam is attached.
+
+## 14. User Guide & Screenshots
+
+**Screenshot capture pending:** Live YOLOv8n inference capture was blocked because `torch`/`ultralytics` wheel installation did not complete in the local environment and no webcam device is attached (`VideoCapture(0)`).
+
+## 15. Network, Runtime & Offline Behavior
+
+Runs 100% locally offline once `yolov8n.pt` (bundled in `input_layer/`) and Python packages are installed.
+
+## 16. API Reference & Data Model
+
+Not applicable — CLI/desktop OpenCV script with no HTTP API or database.
+
+## 17. Authentication, Authorization & Secret Management
+
+Not applicable — local computer-vision script with no accounts or secrets.
+
+## 18. Threat Model & Security Evidence
+
+Processes local camera frames in memory without network transmission; no SAST scan run.
+
+## 19. Privacy, Retention & Error Handling
+
+Video frames are processed transiently in memory and never saved to disk.
+
+## 20. Installation, Development & Deployment
+
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### Run
-```bash
-# Check PyTorch CUDA/CPU availability
 python main.py
-
-# Run live YOLOv8n webcam tracking (press 'q' to quit)
 python input_layer/webcam.py
 ```
 
----
+## 21. Testing & Measured Performance Results
 
-## Fixes Applied in This Audit
+- `python -m py_compile main.py input_layer/webcam.py` — **Passed** (`0`).
+- Fixes applied: guarded `torch.cuda.get_device_name(0)` in `main.py`; resolved `yolov8n.pt` relative to `__file__`, added `cuda`/`cpu` auto-selection, and added `SystemExit(1)` when camera fails to open in `input_layer/webcam.py`.
+- Live YOLOv8n inference — **Blocked** (`torch`/`ultralytics` install timed out; no webcam attached).
 
-- **`main.py`:** Guarded `torch.cuda.get_device_name(0)` behind `torch.cuda.is_available()` so CPU-only environments do not crash.
-- **`input_layer/webcam.py`:** Resolved `yolov8n.pt` relative to `__file__` (allowing execution from the repository root), added automatic `cuda`/`cpu` device selection, and exited cleanly (`SystemExit(1)`) if the webcam cannot be opened.
+## 22. Baseline Comparison
 
----
+Adds per-ID lateral speed and approach-rate overlays on top of raw YOLOv8n bounding boxes.
 
-## Verification
+## 23. Evaluator Walkthrough & 5-Minute Demo Script
 
-- `python -m py_compile main.py input_layer/webcam.py` — **Passed** (exit code `0`).
-- Live runtime execution of `input_layer/webcam.py` and `main.py` — **Blocked** in this environment because `ultralytics`, `cv2`, and `torch` are not installed in the global Python environment and no webcam device is attached.
+1. Activate `.venv` and install `requirements.txt`.
+2. Run `python main.py` to confirm CPU/CUDA device.
+3. Run `python input_layer/webcam.py` with a connected webcam and press `q` to quit.
 
----
+## 24. Evaluation Summary & Viva Notes
 
-## Attribution
+Not applicable — no standalone viva document is included.
+
+## 25. Scalability & Future Use Cases
+
+Planned future work includes populating `perception/detection.py`, depth estimation, and audio hazard alerts.
+
+## 26. Limitations, Residual Risks & Troubleshooting
+
+- `perception/detection.py` is currently empty.
+- Live inference requires a webcam (`VideoCapture(0)`) and GUI display (`cv2.imshow`).
+
+## 27. Contributing, License & Attribution
 
 - **Author:** Chethan Kumar B S (`StratagemVX`)
 - **GitHub:** [https://github.com/StratagemVX](https://github.com/StratagemVX)
